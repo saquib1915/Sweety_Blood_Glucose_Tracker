@@ -65,3 +65,21 @@ Authenticated routes use `Authorization: Bearer <token>`. Reading queries and mu
 ![Sweety overview with demo readings](screenshots/overview.png)
 
 ![Daily and monthly reports](screenshots/reports.png)
+
+## Deploy on Render
+
+Create a Render Postgres database and keep it in the same region as the API service. For a temporary assignment demo, the free database is available for 30 days; choose a paid database if you need it to persist longer.
+
+Create a **Web Service** for the API from the `main` branch, with the repository root as the root directory:
+
+- Build command: `npm ci`
+- Start command: `npm run db:init && npm run db:seed && npm start`
+- Environment variables: `DATABASE_URL` (the database's internal URL), `JWT_SECRET` (generate a long random value), and `CLIENT_URL` (the frontend's Render URL)
+
+Create a **Static Site** for the frontend, also from `main` and the repository root:
+
+- Build command: `npm ci && npm run build`
+- Publish directory: `client/dist`
+- Environment variable: `VITE_API_URL` (the API Web Service URL)
+
+After both services are created, set the API's `CLIENT_URL` to the Static Site URL and redeploy the API. Render assigns `PORT` automatically. Keep database credentials and `JWT_SECRET` in Render environment settings; never commit `.env`.

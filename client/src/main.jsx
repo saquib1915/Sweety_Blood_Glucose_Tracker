@@ -7,7 +7,8 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 const pretty = (date) => new Date(`${String(date).slice(0,10)}T12:00:00`).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
 async function api(path, options = {}) {
   const token = localStorage.getItem('sweety-token');
-  const response = await fetch(`/api${path}`, { ...options, headers: { 'Content-Type':'application/json', ...(token ? { Authorization:`Bearer ${token}` } : {}), ...options.headers } });
+  const apiBase = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+  const response = await fetch(`${apiBase}/api${path}`, { ...options, headers: { 'Content-Type':'application/json', ...(token ? { Authorization:`Bearer ${token}` } : {}), ...options.headers } });
   if (response.status === 204) return null;
   const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Something went wrong.'); return data;
 }
