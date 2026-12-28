@@ -5,9 +5,9 @@
   "scripts": {
     "dev": "concurrently -k -n api,web -c blue,magenta \"npm:dev:server\" \"npm:dev:client\"",
     "dev:server": "nodemon server/src/index.js",
-    "dev:client": "vite --config client/vite.config.js",
+    "dev:client": "vite --config client/vite.config.mjs",
     "start": "node server/src/index.js",
-    "build": "vite build --config client/vite.config.js",
+    "build": "vite build --config client/vite.config.mjs",
     "test": "node --test server/test/*.test.js",
     "db:init": "node server/src/db/init.js",
     "db:seed": "node server/src/db/seed.js"
@@ -20,13 +20,12 @@
     "jsonwebtoken": "^9.0.2",
     "pg": "^8.13.1",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "react-router-dom": "^6.28.0"
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^4.3.4",
+    "@vitejs/plugin-react": "^6.0.1",
     "concurrently": "^9.1.0",
-    "nodemon": "^3.1.7",
-    "vite": "^5.4.11"
+    "nodemon": "3.1.11",
+    "vite": "^8.4.6"
   }
 }
