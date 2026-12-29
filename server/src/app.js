@@ -7,6 +7,7 @@ function createApp(pool, secret = 'test-secret') {
   const app = express();
   app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
   app.use(express.json());
+  app.use(express.static(require('node:path').join(__dirname, '../../client/dist')));
   const fail = (res, status, message) => res.status(status).json({ error: message });
   const auth = (req, res, next) => {
     const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
