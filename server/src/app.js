@@ -19,8 +19,9 @@ function createApp(pool, secret = 'test-secret', redis = null, reminderQueue = n
     if (!redis) return;
     try {
       const keys = await redis.keys(`sweety:reports:${userId}:*`);
-      if (keys.length) await redis.del(keys);
-      await redis.del(`sweety:trend:${userId}:*`);
+      const trendKeys = await redis.keys(`sweety:trend:${userId}:*`);
+      const allKeys = [...keys, ...trendKeys];
+      if (allKeys.length) await redis.del(...allKeys);
     } catch (error) { console.error('Report cache invalidation failed:', error.message); }
   };
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
@@ -165,7 +166,8 @@ function createApp(pool, secret = 'test-secret', redis = null, reminderQueue = n
       const {rows}=await pool.query('INSERT INTO user_reminders(user_id,enabled,local_time,timezone) VALUES($1,$2,$3,$4) ON CONFLICT(user_id) DO UPDATE SET enabled=EXCLUDED.enabled,local_time=EXCLUDED.local_time,timezone=EXCLUDED.timezone,updated_at=now() RETURNING enabled,local_time,timezone',[req.user.id,enabled,localTime,timezone]);
       if(reminderQueue){
         const jobId=`daily-reminder-${req.user.id}`;
-        const existing=await reminderQueue.getJob(jobId);if(existing)await existing.remove();
+        const repeatable=await reminderQueue.getRepeatableJobs();
+        for(const job of repeatable){if(job.name==='daily-reading-reminder'&&job.id===jobId)await reminderQueue.removeRepeatableByKey(job.key);}
         if(enabled){
           const [hour,minute]=localTime.split(':').map(Number);
           await reminderQueue.add('daily-reading-reminder',{userId:req.user.id},{jobId,repeat:{pattern:`${minute} ${hour} * * *`,tz:timezone},removeOnComplete:100,removeOnFail:500});
