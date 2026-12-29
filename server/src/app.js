@@ -101,6 +101,36 @@ function createApp(pool, secret = 'test-secret') {
       res.json({ daily: { ...aggregate(daily), readings: daily }, monthToDate: aggregate(mtd), previousMonth: aggregate(previous), ranges: { daily: [date, date], monthToDate: [start(monthStart), date], previousMonth: [start(previousStart), previousEnd] } });
     } catch (error) { next(error); }
   });
+  // Doctors can only inspect patients explicitly assigned to their account.
+  app.get('/api/doctor/patients', auth, async (req, res, next) => {
+    try {
+      const { rows: roleRows } = await pool.query('SELECT role FROM users WHERE id=$1', [req.user.id]);
+      if (roleRows[0]?.role !== 'doctor') return fail(res, 403, 'Doctor access required.');
+      const { rows } = await pool.query(
+        'SELECT u.id, u.name, u.email FROM doctor_patients dp JOIN users u ON u.id=dp.patient_id WHERE dp.doctor_id=$1 ORDER BY u.name',
+        [req.user.id]
+      );
+      res.json({ patients: rows });
+    } catch (error) { next(error); }
+  });
+  app.get('/api/doctor/patients/:patientId/readings', auth, async (req, res, next) => {
+    try {
+      const { rows: roleRows } = await pool.query('SELECT role FROM users WHERE id=$1', [req.user.id]);
+      if (roleRows[0]?.role !== 'doctor') return fail(res, 403, 'Doctor access required.');
+      const patientId = Number(req.params.patientId);
+      if (!Number.isSafeInteger(patientId) || patientId < 1) return fail(res, 400, 'Invalid patient ID.');
+      const { rows: assignment } = await pool.query(
+        'SELECT 1 FROM doctor_patients WHERE doctor_id=$1 AND patient_id=$2',
+        [req.user.id, patientId]
+      );
+      if (!assignment.length) return fail(res, 404, 'Assigned patient not found.');
+      const { rows } = await pool.query(
+        "SELECT id,to_char(reading_date,'YYYY-MM-DD') AS reading_date,slot,value FROM readings WHERE user_id=$1 ORDER BY reading_date DESC, slot ASC LIMIT 500",
+        [patientId]
+      );
+      res.json({ readings: rows });
+    } catch (error) { next(error); }
+  });
   app.use((error, _req, res, _next) => { console.error(error); res.status(500).json({ error: 'Something went wrong. Please try again.' }); });
   return app;
 }
