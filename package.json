@@ -1,31 +1,42 @@
 {
   "name": "sweety-blood-glucose-tracker",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "scripts": {
     "dev": "concurrently -k -n api,web -c blue,magenta \"npm:dev:server\" \"npm:dev:client\"",
     "dev:server": "nodemon server/src/index.js",
     "dev:client": "vite --config client/vite.config.mjs",
     "start": "node server/src/index.js",
+    "worker": "node server/src/worker.js",
     "build": "vite build --config client/vite.config.mjs",
-    "test": "node --test server/test/*.test.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "db:init": "node server/src/db/init.js",
     "db:seed": "node server/src/db/seed.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
+    "bullmq": "^5.34.10",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.21.2",
+    "ioredis": "^5.4.2",
     "jsonwebtoken": "^9.0.2",
+    "nodemailer": "^6.9.16",
     "pg": "^8.13.1",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "recharts": "^2.15.0"
   },
   "devDependencies": {
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.1.0",
+    "@testing-library/user-event": "^14.5.2",
     "@vitejs/plugin-react": "^6.0.1",
     "concurrently": "^9.1.0",
+    "jsdom": "^25.0.1",
     "nodemon": "3.1.11",
-    "vite": "^8.4.6"
+    "vite": "^8.4.6",
+    "vitest": "^2.1.8"
   }
 }
