@@ -36,10 +36,22 @@ function createApp(pool, secret = 'test-secret') {
   });
   app.get('/api/readings', auth, async (req, res, next) => {
     try {
-      const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
-      const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 100));
-      const { rows } = await pool.query("SELECT id,to_char(reading_date,'YYYY-MM-DD') AS reading_date,slot,value FROM readings WHERE user_id=$1 ORDER BY reading_date DESC, slot ASC LIMIT $2 OFFSET $3", [req.user.id, limit, (page - 1) * limit]);
-      res.json({ readings: rows, page, limit });
+      const parsePositiveInteger = (value, fallback) => {
+        if (value === undefined) return fallback;
+        if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value)) return null;
+        const parsed = Number(value);
+        return Number.isSafeInteger(parsed) ? parsed : null;
+      };
+      const page = parsePositiveInteger(req.query.page, 1);
+      const limit = parsePositiveInteger(req.query.limit, 20);
+      if (page === null) return fail(res, 400, 'Page must be a positive whole number.');
+      if (limit === null || limit > 100) return fail(res, 400, 'Limit must be a whole number between 1 and 100.');
+      const offset = (page - 1) * limit;
+      if (!Number.isSafeInteger(offset)) return fail(res, 400, 'Page is too large.');
+      const { rows: countRows } = await pool.query('SELECT COUNT(*) AS total FROM readings WHERE user_id=$1', [req.user.id]);
+      const { rows } = await pool.query("SELECT id,to_char(reading_date,'YYYY-MM-DD') AS reading_date,slot,value FROM readings WHERE user_id=$1 ORDER BY reading_date DESC, slot ASC LIMIT $2 OFFSET $3", [req.user.id, limit, offset]);
+      const total = Number(countRows[0].total);
+      res.json({ readings: rows, page, limit, total, totalPages: Math.ceil(total / limit) });
     } catch (error) { next(error); }
   });
   app.post('/api/readings', auth, async (req, res, next) => {
