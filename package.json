@@ -9,7 +9,7 @@
     "start": "node server/src/index.js",
     "worker": "node server/src/worker.js",
     "build": "vite build --config client/vite.config.mjs",
-    "test": "vitest run",
+    "test": "vitest run --config client/vite.config.mjs && node --test server/test/*.test.js",
     "test:watch": "vitest",
     "db:init": "node server/src/db/init.js",
     "db:seed": "node server/src/db/seed.js"
