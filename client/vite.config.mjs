@@ -13,5 +13,5 @@ export default defineConfig({
     proxy: { '/api': 'http://localhost:4000' },
   },
   build: { outDir: 'dist', emptyOutDir: true },
-  test: { environment: 'jsdom', setupFiles: './src/test-setup.js', globals: true },
+  test: { environment: 'jsdom', setupFiles: './src/test-setup.js', globals: true, include: ['src/**/*.test.jsx'] },
 });
