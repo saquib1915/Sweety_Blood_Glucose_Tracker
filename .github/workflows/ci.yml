@@ -15,7 +15,10 @@ jobs:
         with:
           node-version: 22
       - run: npm install --legacy-peer-deps
+      - run: npm test
+      - run: npm run build
       - name: Commit refreshed npm lockfile
+        if: github.event_name == 'push'
         run: |
           if [ -f package-lock.json ]; then
             git add package-lock.json
@@ -23,8 +26,7 @@ jobs:
               git config user.name 'github-actions[bot]'
               git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
               git commit -m 'chore: refresh npm lockfile'
+              git pull --rebase origin main
               git push
             fi
           fi
-      - run: npm test
-      - run: npm run build
