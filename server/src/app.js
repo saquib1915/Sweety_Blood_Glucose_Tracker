@@ -101,6 +101,17 @@ function createApp(pool, secret = 'test-secret') {
       res.json({ daily: { ...aggregate(daily), readings: daily }, monthToDate: aggregate(mtd), previousMonth: aggregate(previous), ranges: { daily: [date, date], monthToDate: [start(monthStart), date], previousMonth: [start(previousStart), previousEnd] } });
     } catch (error) { next(error); }
   });
+  app.get('/api/readings/trend', auth, async (req, res, next) => {
+    try {
+      const month = req.query.month;
+      if (!/^\\d{4}-\\d{2}$/.test(month || '')) return fail(res, 400, 'Month must use YYYY-MM format.');
+      const { rows } = await pool.query(
+        "SELECT to_char(reading_date,'YYYY-MM-DD') AS date, ROUND(AVG(value),1) AS average, MIN(value) AS lowest, MAX(value) AS highest, COUNT(*)::int AS count FROM readings WHERE user_id=$1 AND reading_date >= ($2 || '-01')::date AND reading_date < (($2 || '-01')::date + interval '1 month') GROUP BY reading_date ORDER BY reading_date",
+        [req.user.id, month]
+      );
+      res.json({ month, days: rows });
+    } catch (error) { next(error); }
+  });
   // Doctors can only inspect patients explicitly assigned to their account.
   app.get('/api/doctor/patients', auth, async (req, res, next) => {
     try {
