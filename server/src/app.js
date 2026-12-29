@@ -7,6 +7,7 @@ function createApp(pool, secret = 'test-secret') {
   const app = express();
   app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
   app.use(express.json());
+  app.use(express.static(require('node:path').join(__dirname, '../../client/dist')));
   const fail = (res, status, message) => res.status(status).json({ error: message });
   const auth = (req, res, next) => {
     const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
@@ -99,6 +100,47 @@ function createApp(pool, secret = 'test-secret') {
       const mtd = rows.filter(x => String(x.reading_date).slice(0, 10) >= start(monthStart));
       const previous = rows.filter(x => String(x.reading_date).slice(0, 10) >= start(previousStart) && String(x.reading_date).slice(0, 10) <= previousEnd);
       res.json({ daily: { ...aggregate(daily), readings: daily }, monthToDate: aggregate(mtd), previousMonth: aggregate(previous), ranges: { daily: [date, date], monthToDate: [start(monthStart), date], previousMonth: [start(previousStart), previousEnd] } });
+    } catch (error) { next(error); }
+  });
+  app.get('/api/readings/trend', auth, async (req, res, next) => {
+    try {
+      const month = req.query.month;
+      if (!/^\\d{4}-\\d{2}$/.test(month || '')) return fail(res, 400, 'Month must use YYYY-MM format.');
+      const { rows } = await pool.query(
+        "SELECT to_char(reading_date,'YYYY-MM-DD') AS date, ROUND(AVG(value),1) AS average, MIN(value) AS lowest, MAX(value) AS highest, COUNT(*)::int AS count FROM readings WHERE user_id=$1 AND reading_date >= ($2 || '-01')::date AND reading_date < (($2 || '-01')::date + interval '1 month') GROUP BY reading_date ORDER BY reading_date",
+        [req.user.id, month]
+      );
+      res.json({ month, days: rows });
+    } catch (error) { next(error); }
+  });
+  // Doctors can only inspect patients explicitly assigned to their account.
+  app.get('/api/doctor/patients', auth, async (req, res, next) => {
+    try {
+      const { rows: roleRows } = await pool.query('SELECT role FROM users WHERE id=$1', [req.user.id]);
+      if (roleRows[0]?.role !== 'doctor') return fail(res, 403, 'Doctor access required.');
+      const { rows } = await pool.query(
+        'SELECT u.id, u.name, u.email FROM doctor_patients dp JOIN users u ON u.id=dp.patient_id WHERE dp.doctor_id=$1 ORDER BY u.name',
+        [req.user.id]
+      );
+      res.json({ patients: rows });
+    } catch (error) { next(error); }
+  });
+  app.get('/api/doctor/patients/:patientId/readings', auth, async (req, res, next) => {
+    try {
+      const { rows: roleRows } = await pool.query('SELECT role FROM users WHERE id=$1', [req.user.id]);
+      if (roleRows[0]?.role !== 'doctor') return fail(res, 403, 'Doctor access required.');
+      const patientId = Number(req.params.patientId);
+      if (!Number.isSafeInteger(patientId) || patientId < 1) return fail(res, 400, 'Invalid patient ID.');
+      const { rows: assignment } = await pool.query(
+        'SELECT 1 FROM doctor_patients WHERE doctor_id=$1 AND patient_id=$2',
+        [req.user.id, patientId]
+      );
+      if (!assignment.length) return fail(res, 404, 'Assigned patient not found.');
+      const { rows } = await pool.query(
+        "SELECT id,to_char(reading_date,'YYYY-MM-DD') AS reading_date,slot,value FROM readings WHERE user_id=$1 ORDER BY reading_date DESC, slot ASC LIMIT 500",
+        [patientId]
+      );
+      res.json({ readings: rows });
     } catch (error) { next(error); }
   });
   app.use((error, _req, res, _next) => { console.error(error); res.status(500).json({ error: 'Something went wrong. Please try again.' }); });
