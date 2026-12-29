@@ -55,4 +55,4 @@ function App(){
   <footer className="footer">Made with care, for the days that matter. <span>Sweety · Personal glucose journal</span></footer></main></div>;
 }
 export default App;
-createRoot(document.getElementById('root')).render(<App/>);
+if (!import.meta.env.VITEST) createRoot(document.getElementById('root')).render(<App/>);
