@@ -26,7 +26,17 @@ A small full-stack glucose journal with a React and Vite frontend, Express API, 
 
    The default demo login is `demo@sweety.local` / `SweetyDemo123!`. Change these via `DEMO_EMAIL` and `DEMO_PASSWORD` before seeding.
 
-## Run
+## Run with Docker Compose
+
+The Compose stack starts PostgreSQL and the production app (React build + Express API):
+
+```sh
+docker compose up --build
+```
+
+Open <http://localhost:4000>. Data is stored in the named `sweety_pgdata` volume. Stop the stack with `docker compose down`; use `docker compose down -v` only when you intentionally want to delete the local database volume.
+
+## Run locally
 
 Start the API and frontend together:
 
@@ -49,16 +59,16 @@ npm test
 - `POST /api/auth/register`, `POST /api/auth/login`
 - `GET /api/readings?page=1&limit=20` (defaults to 20; returns `total` and `totalPages`, with a maximum limit of 100)
 - `POST /api/readings`, `PUT /api/readings/:id`, `DELETE /api/readings/:id`
-- `GET /api/reports?date=YYYY-MM-DD`
+- `GET /api/reports?date=YYYY-MM-DD`\n- `GET /api/readings/trend?month=YYYY-MM` (daily average, low, high and count for a month)\n- `GET /api/doctor/patients` and `GET /api/doctor/patients/:patientId/readings` (doctor role; assigned patients only)
 
 Authenticated routes use `Authorization: Bearer <token>`. Reading queries and mutations are scoped to the authenticated user's ID. PostgreSQL enforces the one-slot-per-day rule as a final integrity check.
 
 ## Notes
 
-- Reading dates are calendar dates. The browser supplies a `YYYY-MM-DD` value, and the API compares report ranges as calendar dates rather than converting them through timestamps.
+- Doctor accounts use the `users.role` value `doctor`. New registrations remain patients by default; do not expose role selection in public registration. Assign a patient using an authenticated/admin-controlled database operation in `doctor_patients`; the doctor endpoints verify the assignment on every request.\n- The monthly trend endpoint returns one aggregate per day and is scoped to the signed-in user.\n- Docker Compose is intended for local development/demo use; change the sample database password and JWT secret before any shared deployment.\n- Reading dates are calendar dates. The browser supplies a `YYYY-MM-DD` value, and the API compares report ranges as calendar dates rather than converting them through timestamps.
 - “Previous month” means the entire calendar month before the selected date's month. Empty report metrics are `null` and the UI shows a friendly empty state.
 - Passwords are bcrypt hashed. Auth tokens are stored in local storage for this small demo; a production version should consider secure, httpOnly cookies, stronger account recovery, and rate limiting.
-- With more time, I would add integration tests against a disposable PostgreSQL database, automated frontend tests, accessible chart-based trends, and deployment configuration.
+- Remaining assignment work: Redis-backed report caching with mutation invalidation, a BullMQ daily reminder worker, and React Testing Library form tests. These are not claimed as implemented in this branch. The trend API is available, but the chart UI still needs to be wired into the reports screen.
 
 ## Screenshots
 
