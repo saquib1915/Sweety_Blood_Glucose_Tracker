@@ -128,7 +128,7 @@ function createApp(pool, secret = 'test-secret', redis = null, reminderQueue = n
       const cacheKey=`sweety:trend:${req.user.id}:${month}`;
       if(redis){try{const cached=await redis.get(cacheKey);if(cached)return res.json(JSON.parse(cached));}catch(error){console.error('Trend cache read failed:',error.message);}}
       const {rows}=await pool.query("SELECT to_char(reading_date,'YYYY-MM-DD') AS date, ROUND(AVG(value),1) AS average, MIN(value) AS lowest, MAX(value) AS highest, COUNT(*)::int AS count FROM readings WHERE user_id=$1 AND reading_date >= ($2 || '-01')::date AND reading_date < (($2 || '-01')::date + interval '1 month') GROUP BY reading_date ORDER BY reading_date",[req.user.id,month]);
-      const result={month,days:rows};
+      const result={month,days:rows.map(row=>({...row,average:Number(row.average),lowest:Number(row.lowest),highest:Number(row.highest),count:Number(row.count)}))};
       if(redis){try{await redis.set(cacheKey,JSON.stringify(result),'EX',300);}catch(error){console.error('Trend cache write failed:',error.message);}}
       res.json(result);
     } catch(error){next(error);}
