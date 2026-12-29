@@ -163,6 +163,8 @@ function createApp(pool, secret = 'test-secret', redis = null, reminderQueue = n
     try{
       const {enabled,localTime='09:00',timezone='Asia/Kolkata'}=req.body||{};
       if(typeof enabled!=='boolean'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(localTime)||typeof timezone!=='string'||timezone.length>80)return fail(res,400,'Provide a valid reminder setting.');
+      try { new Intl.DateTimeFormat('en-US',{timeZone:timezone}); } catch { return fail(res,400,'Provide a valid IANA timezone.'); }
+      if(enabled&&!reminderQueue)return fail(res,503,'Reminder scheduling is unavailable until Redis and the background worker are configured.');
       const {rows}=await pool.query('INSERT INTO user_reminders(user_id,enabled,local_time,timezone) VALUES($1,$2,$3,$4) ON CONFLICT(user_id) DO UPDATE SET enabled=EXCLUDED.enabled,local_time=EXCLUDED.local_time,timezone=EXCLUDED.timezone,updated_at=now() RETURNING enabled,local_time,timezone',[req.user.id,enabled,localTime,timezone]);
       if(reminderQueue){
         const jobId=`daily-reminder-${req.user.id}`;
