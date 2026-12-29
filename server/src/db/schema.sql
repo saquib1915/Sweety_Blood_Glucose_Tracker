@@ -30,3 +30,11 @@ CREATE TABLE IF NOT EXISTS doctor_patients (
   CHECK (doctor_id <> patient_id)
 );
 CREATE INDEX IF NOT EXISTS doctor_patients_patient_idx ON doctor_patients(patient_id);
+
+CREATE TABLE IF NOT EXISTS user_reminders (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  enabled BOOLEAN NOT NULL DEFAULT false,
+  local_time TEXT NOT NULL DEFAULT '09:00' CHECK (local_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'),
+  timezone TEXT NOT NULL DEFAULT 'Asia/Kolkata',
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
