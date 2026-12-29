@@ -11,7 +11,7 @@ function createApp(pool, secret = 'test-secret', redis = null, reminderQueue = n
   app.use(express.static(require('node:path').join(__dirname, '../../client/dist')));
   const fail = (res, status, message) => res.status(status).json({ error: message });
   const auth = (req, res, next) => {
-    const token = (req.headers.authorization || '').replace(/^Bearer\\s+/i, '');
+    const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
     try { req.user = jwt.verify(token, secret); next(); }
     catch { fail(res, 401, 'Please log in to continue.'); }
   };
@@ -49,7 +49,7 @@ function createApp(pool, secret = 'test-secret', redis = null, reminderQueue = n
     try {
       const positive = (value, fallback) => {
         if (value === undefined) return fallback;
-        if (typeof value !== 'string' || !/^[1-9]\\d*$/.test(value)) return null;
+        if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value)) return null;
         const number = Number(value); return Number.isSafeInteger(number) ? number : null;
       };
       const page = positive(req.query.page, 1), limit = positive(req.query.limit, 20);
@@ -100,7 +100,7 @@ function createApp(pool, secret = 'test-secret', redis = null, reminderQueue = n
   app.get('/api/reports', auth, async (req, res, next) => {
     try {
       const { date } = req.query;
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date || '') || date > dateToday()) return fail(res, 400, 'Choose a valid date that is not in the future.');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '') || date > dateToday()) return fail(res, 400, 'Choose a valid date that is not in the future.');
       const cacheKey = `sweety:reports:${req.user.id}:${date}`;
       if (redis) {
         try { const cached = await redis.get(cacheKey); if (cached) return res.json(JSON.parse(cached)); } catch (error) { console.error('Report cache read failed:', error.message); }
@@ -123,7 +123,7 @@ function createApp(pool, secret = 'test-secret', redis = null, reminderQueue = n
   app.get('/api/readings/trend', auth, async (req, res, next) => {
     try {
       const month=req.query.month;
-      if (!/^\\d{4}-(0[1-9]|1[0-2])$/.test(month || '')) return fail(res,400,'Month must use YYYY-MM format.');
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month || '')) return fail(res,400,'Month must use YYYY-MM format.');
       const cacheKey=`sweety:trend:${req.user.id}:${month}`;
       if(redis){try{const cached=await redis.get(cacheKey);if(cached)return res.json(JSON.parse(cached));}catch(error){console.error('Trend cache read failed:',error.message);}}
       const {rows}=await pool.query("SELECT to_char(reading_date,'YYYY-MM-DD') AS date, ROUND(AVG(value),1) AS average, MIN(value) AS lowest, MAX(value) AS highest, COUNT(*)::int AS count FROM readings WHERE user_id=$1 AND reading_date >= ($2 || '-01')::date AND reading_date < (($2 || '-01')::date + interval '1 month') GROUP BY reading_date ORDER BY reading_date",[req.user.id,month]);
@@ -161,7 +161,7 @@ function createApp(pool, secret = 'test-secret', redis = null, reminderQueue = n
   app.put('/api/reminders',auth,async(req,res,next)=>{
     try{
       const {enabled,localTime='09:00',timezone='Asia/Kolkata'}=req.body||{};
-      if(typeof enabled!=='boolean'||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(localTime)||typeof timezone!=='string'||timezone.length>80)return fail(res,400,'Provide a valid reminder setting.');
+      if(typeof enabled!=='boolean'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(localTime)||typeof timezone!=='string'||timezone.length>80)return fail(res,400,'Provide a valid reminder setting.');
       const {rows}=await pool.query('INSERT INTO user_reminders(user_id,enabled,local_time,timezone) VALUES($1,$2,$3,$4) ON CONFLICT(user_id) DO UPDATE SET enabled=EXCLUDED.enabled,local_time=EXCLUDED.local_time,timezone=EXCLUDED.timezone,updated_at=now() RETURNING enabled,local_time,timezone',[req.user.id,enabled,localTime,timezone]);
       if(reminderQueue){
         const jobId=`daily-reminder-${req.user.id}`;
