@@ -38,7 +38,7 @@ Open <http://localhost:5173>. The API runs on <http://localhost:4000>. For a pro
 
 ## Tests
 
-Run the reading input validation tests with:
+Run the server tests with:
 
 ```sh
 npm test
@@ -47,7 +47,7 @@ npm test
 ## API overview
 
 - `POST /api/auth/register`, `POST /api/auth/login`
-- `GET /api/readings?page=1&limit=20`
+- `GET /api/readings?page=1&limit=20` (defaults to 20; returns `total` and `totalPages`, with a maximum limit of 100)
 - `POST /api/readings`, `PUT /api/readings/:id`, `DELETE /api/readings/:id`
 - `GET /api/reports?date=YYYY-MM-DD`
 
